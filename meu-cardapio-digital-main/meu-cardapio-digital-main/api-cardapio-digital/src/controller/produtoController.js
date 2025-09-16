@@ -42,19 +42,18 @@ export const createProduct = async (req, res) => {
   }
 
   const products = await dataService.readAll();
-  const id = Number(req.body.id);
   const skuNorm = normalizeSku(req.body.sku);
 
   // Regras de negócio
-  if (products.some((p) => p.id === id)) {
-    return res.status(409).json({ success: false, message: 'Já existe produto com este ID.' });
-  }
   if (products.some((p) => normalizeSku(p.sku) === skuNorm)) {
     return res.status(409).json({ success: false, message: 'Já existe produto com este SKU.' });
   }
 
+  // id auto incremental //
+  const newId = products.length > 0 ? Math.max(...products.map((p) => p.id)) + 1 : 1;
+
   const newProduct = new Product({
-    id,
+    id: newId, // id auto incremental
     name: req.body.name,
     price: req.body.price,
     sku: skuNorm,

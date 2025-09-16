@@ -1,5 +1,5 @@
 // src/screens/ProductsScreen.js
-import React from 'react';
+import React, { useState, useMemo } from 'react'; // importações para a listagem de produtos
 import {
   SafeAreaView,
   View,
@@ -9,12 +9,32 @@ import {
   RefreshControl,
   StyleSheet,
   Button,
+  TextInput,
 } from 'react-native';
 import { useProducts } from '../hooks/useProducts';
 import ProductCard from '../components/ProductCard';
 
-export default function ProductsScreen() {
   const { items, loading, error, reload } = useProducts();
+  // filtro de busca
+  const [search, setSearch] = useState('');
+  const filteredItems = useMemo(() => {
+    const termo = search.trim();
+    if (!termo) return items;
+    // Se for número, busca por ID exato
+    if (/^\d+$/.test(termo)) {
+      const id = Number(termo);
+      const found = items.find((item) => item.id === id);
+      return found ? [found] : [];
+    }
+    // Busca por nome
+    const found = items.filter((item) =>
+      item.name.toLowerCase().includes(termo.toLowerCase())
+    );
+    // Se houver apenas um resultado, retorna só ele
+    if (found.length === 1) return found;
+    // Se houver mais de um, retorna todos que contém
+    return found;
+  }, [items, search]);
 
   // Carregamento inicial
   if (loading && items.length === 0) {
@@ -54,6 +74,23 @@ export default function ProductsScreen() {
         <Text style={styles.title}>Produtos</Text>
         <Button title="Recarregar" onPress={reload} />
       </View>
+      // campo de busca
+      {/* Campo de pesquisa */}
+      <View style={styles.searchContainer}>
+        <Text style={styles.searchLabel}>Pesquisar:</Text>
+        <View style={{ flex: 1 }}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Digite o nome ou ID do produto..."
+            value={search}
+            onChangeText={setSearch}
+            autoCorrect={false}
+            autoCapitalize="none"
+            keyboardType="default"
+            clearButtonMode="while-editing"
+          />
+        </View>
+      </View>
 
       {/* Se houver erro durante um refresh, mas já temos dados, mostra um aviso */}
       {!!error && items.length > 0 && (
@@ -63,26 +100,45 @@ export default function ProductsScreen() {
       )}
 
       <FlatList
-        data={items}
+        data={filteredItems} // agora usa os itens filtrados
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => <ProductCard product={item} />}
         contentContainerStyle={
-          items.length === 0 ? styles.listEmpty : styles.list
+          filteredItems.length === 0 ? styles.listEmpty : styles.list
         }
         ListEmptyComponent={
           <View style={{ alignItems: 'center', padding: 24 }}>
-            <Text>Nenhum produto cadastrado.</Text>
+            <Text>Nenhum produto encontrado.</Text>
           </View>
         }
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={reload} />
         }
       />
-    </SafeAreaView>
-  );
-}
+  </SafeAreaView>);
 
 const styles = StyleSheet.create({
+  // estilos para o campo de busca
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  searchLabel: {
+    marginRight: 8,
+    fontSize: 15,
+    color: '#333',
+  },
+  searchInput: {
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 15,
+  },
   containerCenter: {
     flex: 1,
     alignItems: 'center',
